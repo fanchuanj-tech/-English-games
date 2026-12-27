@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>双人弹珠 · 45关合作闯关</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#05070f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;color:#e8f1ff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#101a33 0%,#05070f 70%);touch-action:none}
+canvas{display:block;border-radius:14px;box-shadow:0 0 60px rgba(60,140,255,.18),0 0 0 1px rgba(90,140,220,.18);touch-action:none}
+.ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,7,15,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10;padding:16px;transition:opacity .25s}
+.ui.hidden{opacity:0;pointer-events:none}
+.card{width:min(880px,96vw);max-height:93vh;overflow-y:auto;background:linear-gradient(180deg,#131c33 0%,#0d1424 100%);border:1px solid rgba(90,140,220,.28);border-radius:20px;padding:26px 24px 22px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.card h1{font-size:28px;letter-spacing:2px;margin-bottom:8px;background:linear-gradient(90deg,#3fe0ff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card h2{font-size:23px;margin-bottom:10px;letter-spacing:1px}
+.card p.sub{color:#8ea3c9;font-size:13px;line-height:1.7;margin-bottom:14px}
+.keys{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.keyrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#9fb4d8;background:rgba(255,255,255,.04);border:1px solid rgba(120,160,230,.16);padding:7px 12px;border-radius:10px}
+.keyrow b{color:#dce9ff;letter-spacing:1px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.dot.p1{background:#3fe0ff;box-shadow:0 0 10px #3fe0ff}
+.dot.p2{background:#ff7ad9;box-shadow:0 0 10px #ff7ad9}
+.dot.rope{background:#ffb86b;box-shadow:0 0 10px #ffb86b}
+.module-block{margin-top:14px;text-align:left}
+.module-title{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#9fc3ff;letter-spacing:1px;margin:0 4px 8px;padding-bottom:6px;border-bottom:1px solid rgba(120,160,230,.18)}
+.module-title span{font-size:11px;color:#6b7f9e;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.lvbtn{position:relative;padding:10px 4px 9px;border-radius:12px;border:1px solid rgba(120,170,255,.26);background:linear-gradient(180deg,#1b2744,#141d33);color:#cfe0ff;cursor:pointer;font-family:inherit;transition:transform .12s,border-color .12s,box-shadow .12s;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;-webkit-tap-highlight-color:transparent}
+.lvbtn:hover:not(.locked){transform:translateY(-2px);border-color:rgba(120,200,255,.75);box-shadow:0 6px 18px rgba(60,140,255,.26)}
+.lvbtn .num{font-size:16px;font-weight:800;color:#7fd4ff}
+.lvbtn .nm{font-size:10px;color:#8ea3c9;white-space:nowrap}
+.lvbtn .tick{position:absolute;top:4px;right:5px;font-size:10px;color:#4ade80}
+.lvbtn.locked{opacity:.38;border-style:dashed}
+.lvbtn.locked::after{content:"🔒";position:absolute;top:4px;right:5px;font-size:10px}
+.actions{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.btn{padding:11px 22px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:1px;transition:transform .12s,box-shadow .12s,filter .12s;min-height:44px;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:linear-gradient(135deg,#3fe0ff,#5a7dff);color:#06131f;box-shadow:0 8px 24px rgba(63,224,255,.32)}
+.btn.ghost{background:rgba(255,255,255,.06);color:#b9cdea;border:1px solid rgba(120,160,230,.28)}
+.btn.ai{background:linear-gradient(135deg,#4ade80,#22c55e);color:#052e16;box-shadow:0 8px 24px rgba(74,222,128,.3)}
+.btn.online{background:linear-gradient(135deg,#7c5cff,#b45cff);color:#fff;box-shadow:0 8px 24px rgba(140,90,255,.38)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bigbadge{font-size:46px;margin-bottom:6px}
+.stat{color:#8ea3c9;font-size:12px;margin-top:8px}
+.roomcode{font-family:ui-monospace,Menlo,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#7fd4ff;text-shadow:0 0 22px rgba(63,224,255,.55);margin:10px 0;padding:14px;background:rgba(63,224,255,.08);border:1px dashed rgba(63,224,255,.4);border-radius:14px;user-select:all}
+.status-box{padding:15px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(120,160,230,.2);margin:12px 0;color:#b9cdea;font-size:14px;line-height:1.6}
+.status-box .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(120,200,255,.25);border-top-color:#7fd4ff;border-radius:50%;margin-right:8px;animation:spin .9s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.code-input{width:100%;padding:14px 16px;font-family:ui-monospace,Menlo,monospace;font-size:22px;letter-spacing:6px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(120,170,255,.3);border-radius:12px;color:#dce9ff;outline:none;text-transform:uppercase;margin:10px 0}
+.code-input:focus{border-color:rgba(120,200,255,.8);box-shadow:0 0 18px rgba(63,224,255,.25)}
+.online-hint{font-size:11px;color:#6b7f9e;margin-top:8px;line-height:1.6}
+#hud{position:fixed;top:10px;right:12px;z-index:5;display:flex;gap:8px;padding-top:env(safe-area-inset-top,0px)}
+#hud.hidden{display:none}
+#hud button{padding:9px 14px;border-radius:11px;border:1px solid rgba(120,170,255,.32);background:rgba(14,22,40,.82);color:#cfe0ff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);-webkit-tap-highlight-color:transparent;min-height:40px}
+#netBadge{position:fixed;top:10px;left:12px;z-index:5;display:none;align-items:center;gap:7px;padding:8px 14px;border-radius:11px;background:rgba(14,22,40,.82);border:1px solid rgba(120,170,255,.32);font-size:12px;font-weight:700;color:#cfe0ff;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding-top:max(8px,env(safe-area-inset-top,8px))}
+#netBadge.show{display:flex}
+#netBadge .led{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+#netBadge.bad .led{background:#ff5d8f;box-shadow:0 0 8px #ff5d8f}
+#rotateTip{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(4,7,15,.94);color:#cfe0ff;font-size:16px;letter-spacing:1px;text-align:center;padding:24px;touch-action:none}
+#rotateTip.hidden{display:none}
+#rotateTip .icon{font-size:44px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-90deg)}}
+@media (max-width:520px){
+.card{padding:18px 14px 16px;border-radius:16px}
+.card h1{font-size:22px}
+.card h2{font-size:19px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:7px}
+.lvbtn{padding:8px 3px 7px;min-height:52px}
+.lvbtn .num{font-size:14px}
+.btn{padding:10px 18px;font-size:13px;min-height:42px}
+.roomcode{font-size:26px;letter-spacing:6px}
+}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game"></canvas></div>
+<div id="netBadge"><span class="led"></span><span id="netBadgeText">在线</span></div>
+<div id="hud" class="hidden"><button id="hudReset">↻ 重来</button><button id="hudMenu">☰ 菜单</button></div>
+<div id="rotateTip" class="hidden"><div class="icon">📱</div><div>请将设备横过来</div><div class="tip">横屏后画面更大，操作会更舒服。</div><button class="btn ghost" id="rotateContinue">仍然继续</button></div>
+<div class="ui hidden" id="ui"><div class="card" id="card"></div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const W=960,H=640,R=15,ACCEL=2000,DAMP=.88,MAXSPEED=300;
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+canvas.width=W;canvas.height=H;
+const uiEl=document.getElementById('ui'),cardEl=document.getElementById('card'),hudEl=document.getElementById('hud'),rotateTipEl=document.getElementById('rotateTip'),netBadge=document.getElementById('netBadge'),netBadgeText=document.getElementById('netBadgeText');
+const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+function resize(){const s=Math.min(window.innerWidth/W,window.innerHeight/H)*.97;canvas.style.width=(W*s)+'px';canvas.style.height=(H*s)+'px';updateRotateTip();}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+
+function mk(name,short,module,p1,p2,walls,doors,buttons,exit,colors,rope){
+return{
+name,short,module,
+p1:{x:p1[0],y:p1[1]},p2:{x:p2[0],y:p2[1]},
+walls:walls.map(w=>({x:w[0],y:w[1],w:w[2],h:w[3]})),
+doors:doors.map(d=>({x:d[0],y:d[1],w:d[2],h:d[3],id:d[4],openUntil:0})),
+buttons:buttons.map(b=>({x:b[0],y:b[1],w:b[2],h:b[3],id:b[4],pressed:false})),
+exit:{x:exit[0],y:exit[1],w:exit[2],h:exit[3]},
+colorTiles:(colors||[]).map(c=>({x:c[0],y:c[1],w:c[2],h:c[3],color:c[4]})),
+rope:rope||null
+};
+}
+
+/* ========== 第一模块：见面模块 1-10 ========== */
+const BASE_LEVELS=[
+mk('第 1 关 · 初次合作','初次合作',1,[110,540],[110,120],
+[[420,0,30,80],[420,230,30,190],[420,570,30,70]],
+[[420,80,30,150,'A'],[420,420,30,150,'B']],
+[[230,220,78,78,'A'],[610,290,78,78,'B']],
+[800,400,130,150]),
+mk('第 2 关 · 上下夹击','上下夹击',1,[200,80],[850,80],
+[[0,290,280,50],[430,290,100,50],[680,290,280,50]],
+[[280,290,150,50,'A'],[530,290,150,50,'B']],
+[[110,180,78,78,'A'],[660,470,78,78,'B']],
+[780,380,140,130]),
+mk('第 3 关 · 三重接力','三重接力',1,[110,540],[110,100],
+[[300,0,30,100],[300,240,30,160],[300,540,30,100],[640,0,30,100],[640,240,30,160],[640,540,30,100]],
+[[300,100,30,140,'A'],[300,400,30,140,'B'],[640,100,30,140,'C'],[640,400,30,140,'D']],
+[[110,300,78,78,'A'],[400,420,78,78,'B'],[520,130,78,78,'C'],[760,420,78,78,'D']],
+[820,90,120,120]),
+mk('第 4 关 · 双线并进','双线并进',1,[80,100],[860,100],
+[[0,200,150,50],[310,200,120,50],[590,200,370,50],[0,420,150,50],[310,420,120,50],[590,420,370,50]],
+[[150,200,160,50,'A'],[430,200,160,50,'B'],[150,420,160,50,'C'],[430,420,160,50,'D']],
+[[100,50,78,78,'A'],[700,310,78,78,'B'],[200,310,78,78,'C'],[700,520,78,78,'D']],
+[820,520,120,110]),
+mk('第 5 关 · 十字路口','十字路口',1,[80,100],[80,540],
+[[0,270,140,50],[320,0,30,200],[320,400,30,240],[640,0,30,200],[640,400,30,240]],
+[[320,200,30,200,'A'],[640,200,30,200,'B'],[140,270,180,50,'C']],
+[[80,100,72,72,'A'],[360,100,72,72,'A'],[360,360,72,72,'C'],[530,360,72,72,'B'],[720,100,72,72,'B']],
+[800,460,120,120]),
+mk('第 6 关 · 双阀控室','双阀控室',1,[100,320],[860,320],
+[[280,0,30,180],[280,420,30,220],[465,0,30,180],[465,360,30,280],[620,0,30,240],[620,480,30,160]],
+[[280,180,30,240,'A'],[465,180,30,180,'C'],[620,240,30,240,'D']],
+[[90,460,72,72,'D'],[520,110,72,72,'A'],[520,410,72,72,'C'],[340,460,72,72,'C']],
+[500,210,90,120]),
+mk('第 7 关 · 错位闸门','错位闸门',1,[90,540],[860,120],
+[[260,0,30,180],[260,420,30,220],[460,0,30,200],[460,400,30,240],[660,0,30,220],[660,460,30,180]],
+[[260,180,30,240,'A'],[460,200,30,200,'C'],[660,220,30,240,'D']],
+[[90,460,72,72,'D'],[540,110,72,72,'A'],[540,480,72,72,'C'],[340,480,72,72,'C']],
+[500,260,90,120]),
+mk('第 8 关 · 环形回廊','环形回廊',1,[90,100],[90,540],
+[[260,0,30,180],[260,420,30,220],[560,0,30,340],[560,520,30,120],[590,280,130,50],[880,280,80,50],[560,340,160,40]],
+[[260,180,30,240,'A'],[560,340,30,180,'B'],[720,280,160,50,'C']],
+[[90,290,72,72,'A'],[340,290,72,72,'A'],[400,120,72,72,'B'],[660,480,72,72,'B'],[780,480,72,72,'C'],[780,170,72,72,'C']],
+[820,70,120,110]),
+mk('第 9 关 · 四重机关','四重机关',1,[90,320],[870,320],
+[[240,0,30,160],[240,460,30,180],[480,0,30,160],[480,460,30,180],[720,0,30,160],[720,460,30,180]],
+[[240,160,30,300,'A'],[480,160,30,300,'B'],[720,160,30,300,'C']],
+[[80,460,72,72,'C'],[560,90,72,72,'A'],[560,470,72,72,'B'],[340,470,72,72,'B']],
+[560,250,100,140]),
+mk('第 10 关 · 终极协同','终极协同',1,[80,180],[80,460],
+[[220,0,30,220],[220,420,30,220],[460,0,30,220],[460,420,30,220],[700,0,30,220],[700,420,30,220]],
+[[220,220,30,200,'A'],[460,220,30,200,'C'],[700,220,30,200,'E']],
+[[80,70,70,70,'A'],[280,320,70,70,'A'],[280,70,70,70,'C'],[520,320,70,70,'C'],[520,70,70,70,'E'],[760,320,70,70,'E']],
+[800,230,120,140])
+];
+
+/* ========== 第二模块：颜色模块 11-20 ========== */
+const COLOR_LEVELS=[
+mk('第 11 关 · 双色初识','双色初识',2,[120,320],[840,320],
+[[260,0,40,200],[260,440,40,200],[660,0,40,200],[660,440,40,200]],
+[[260,200,40,240,'A'],[660,200,40,240,'B']],
+[[130,120,72,72,'B'],[480,480,72,72,'A']],
+[400,240,160,120],
+[[0,0,260,640,'p1'],[700,0,260,640,'p2']]),
+mk('第 12 关 · 上下分界','上下分界',2,[200,110],[200,530],
+[[0,190,200,50],[520,190,440,50],[0,450,520,50],[840,450,120,50]],
+[[200,190,320,50,'A'],[520,450,320,50,'B']],
+[[720,60,72,72,'B'],[580,290,72,72,'A']],
+[380,270,160,120],
+[[0,0,960,190,'p1'],[0,450,960,190,'p2']]),
+mk('第 13 关 · 棋盘格','棋盘格',2,[110,320],[850,320],
+[[260,0,40,200],[260,440,40,200],[660,0,40,200],[660,440,40,200]],
+[[260,200,40,240,'A'],[660,200,40,240,'B']],
+[[130,500,72,72,'B'],[520,120,72,72,'A']],
+[400,260,160,120],
+[[0,0,260,640,'p1'],[700,0,260,640,'p2'],[320,150,80,80,'p2'],[560,410,80,80,'p1']]),
+mk('第 14 关 · 蛇形走廊','蛇形走廊',2,[120,90],[120,540],
+[[0,170,260,50],[560,170,400,50],[0,420,300,50],[600,420,360,50],[680,220,40,200]],
+[[260,170,300,50,'A'],[300,420,300,50,'B']],
+[[780,60,72,72,'B'],[480,300,72,72,'A']],
+[360,260,140,120],
+[[0,0,960,170,'p1'],[0,470,960,170,'p2']]),
+mk('第 15 关 · L形分区','L形分区',2,[120,540],[840,100],
+[[180,0,40,220],[180,440,40,200],[740,0,40,220],[740,440,40,200]],
+[[180,220,40,220,'A'],[740,220,40,220,'B']],
+[[80,360,72,72,'B'],[500,300,72,72,'A']],
+[360,260,160,120],
+[[0,0,180,640,'p1'],[0,460,440,180,'p1'],[780,0,180,640,'p2'],[520,0,440,180,'p2']]),
+mk('第 16 关 · 双色桥','双色桥',2,[120,520],[840,520],
+[[260,180,40,140],[260,460,40,180],[660,180,40,140],[660,460,40,180],[0,160,380,50],[580,160,380,50]],
+[[260,320,40,140,'A'],[660,320,40,140,'B'],[380,160,200,50,'C']],
+[[100,400,72,72,'B'],[480,340,72,72,'A'],[340,250,72,72,'C'],[620,70,72,72,'C']],
+[400,40,160,110],
+[[0,0,120,640,'p1'],[0,360,260,280,'p1'],[840,0,120,640,'p2'],[700,360,260,280,'p2']]),
+mk('第 17 关 · 环形回廊','环形回廊',2,[140,90],[820,550],
+[[300,200,40,60],[300,380,40,60],[620,200,40,60],[620,380,40,60],[340,200,280,40],[340,400,280,40]],
+[[300,260,40,120,'A'],[620,260,40,120,'B']],
+[[720,550,72,72,'A'],[470,310,60,60,'B']],
+[400,270,160,100],
+[[0,0,960,150,'p1'],[0,490,960,150,'p2']]),
+mk('第 18 关 · 交错门闸','交错门闸',2,[100,320],[860,320],
+[[200,0,40,200],[200,440,40,200],[480,0,40,160],[480,460,40,180],[720,0,40,200],[720,440,40,200]],
+[[200,200,40,240,'A'],[480,160,40,300,'B'],[720,200,40,240,'C']],
+[[90,100,72,72,'C'],[580,300,72,72,'A'],[280,480,72,72,'B'],[580,480,72,72,'B']],
+[540,180,140,110],
+[[0,0,200,640,'p1'],[760,0,200,640,'p2'],[300,120,70,70,'p2'],[620,120,70,70,'p1']]),
+mk('第 19 关 · 异色公共区','异色公共区',2,[90,180],[870,460],
+[[180,0,40,140],[180,320,40,320],[740,0,40,320],[740,480,40,160],[180,300,200,50],[560,300,180,50]],
+[[180,140,40,180,'A'],[740,320,40,160,'B'],[380,300,180,50,'C']],
+[[60,460,72,72,'B'],[460,140,72,72,'C'],[460,460,72,72,'A'],[320,200,72,72,'C']],
+[390,70,160,110],
+[[0,0,180,640,'p1'],[780,0,180,640,'p2'],[260,420,90,90,'p2'],[610,140,90,90,'p1']]),
+mk('第 20 关 · 颜色终试','颜色终试',2,[90,320],[870,320],
+[[160,0,40,200],[160,440,40,200],[760,0,40,200],[760,440,40,200],[200,240,240,50],[520,240,240,50]],
+[[160,200,40,240,'A'],[760,200,40,240,'B'],[440,240,80,50,'C']],
+[[60,500,72,72,'B'],[660,460,72,72,'A'],[280,460,72,72,'C'],[320,80,72,72,'C']],
+[400,60,160,110],
+[[0,0,160,640,'p1'],[800,0,160,640,'p2'],[300,350,80,80,'p2'],[580,350,80,80,'p1']])
+];
+
+/* ========== 第三模块：绳索模块 21-30 ========== */
+const ROPE_LEVELS=[
+mk('第 21 关 · 绳之初体验','绳初识',3,[160,220],[160,420],
+[[460,0,50,220],[460,420,50,220]],
+[[460,220,50,200,'A']],
+[[280,290,72,72,'A'],[680,290,72,72,'A']],
+[780,260,130,130],[],520),
+mk('第 22 关 · 同步前行','同步行',3,[140,140],[140,480],
+[[0,300,320,50],[600,300,360,50]],
+[[320,300,280,50,'A']],
+[[220,460,72,72,'A']],
+[760,440,140,120],[],600),
+mk('第 23 关 · 双段接力','双段',3,[140,160],[140,480],
+[[300,0,50,220],[300,420,50,220],[620,0,50,220],[620,420,50,220]],
+[[300,220,50,200,'A'],[620,220,50,200,'B']],
+[[140,120,72,72,'A'],[400,300,72,72,'A'],[420,480,72,72,'B'],[720,300,72,72,'B']],
+[800,260,130,130],[],640),
+mk('第 24 关 · 蛇形绳索','蛇形绳',3,[120,80],[120,560],
+[[0,180,300,50],[560,180,400,50],[0,420,300,50],[560,420,400,50]],
+[[300,180,260,50,'A'],[300,420,260,50,'B']],
+[[640,70,72,72,'B'],[480,320,72,72,'A']],
+[780,260,130,130],[],900),
+mk('第 25 关 · 中央岛','中央岛',3,[140,320],[820,320],
+[[340,200,40,60],[340,380,40,60],[580,200,40,60],[580,380,40,60],[380,200,200,40],[380,400,200,40]],
+[[340,260,40,120,'A'],[580,260,40,120,'B']],
+[[180,460,72,72,'B'],[470,310,60,60,'A']],
+[420,270,120,100],[],880),
+mk('第 26 关 · 双通道','双通道',3,[140,140],[140,500],
+[[0,320,300,50],[540,320,420,50],[680,0,50,200],[680,420,50,220]],
+[[300,320,240,50,'A'],[680,200,50,220,'B']],
+[[220,480,72,72,'A'],[460,480,72,72,'B'],[760,300,72,72,'B']],
+[800,440,130,120],[],720),
+mk('第 27 关 · U形回廊','U形廊',3,[130,120],[830,120],
+[[260,0,50,400],[650,0,50,400],[310,400,160,50],[560,400,90,50]],
+[[470,400,90,50,'A']],
+[[200,520,72,72,'A'],[480,280,72,72,'A']],
+[420,220,120,120],[],880),
+mk('第 28 关 · 交错绳索','交错绳',3,[110,320],[850,320],
+[[240,0,50,220],[240,420,50,220],[480,0,50,220],[480,420,50,220],[720,0,50,220],[720,420,50,220]],
+[[240,220,50,200,'A'],[480,220,50,200,'B'],[720,220,50,200,'C']],
+[[90,480,72,72,'C'],[600,480,72,72,'A'],[320,480,72,72,'B']],
+[300,60,140,120],[],900),
+mk('第 29 关 · 环形绳索','环形绳',3,[150,160],[810,480],
+[[320,180,50,80],[320,380,50,80],[590,180,50,80],[590,380,50,80],[370,180,220,50],[370,410,220,50]],
+[[320,260,50,120,'A'],[590,260,50,120,'B']],
+[[140,100,72,72,'B'],[470,310,60,60,'A']],
+[400,270,140,100],[],900),
+mk('第 30 关 · 绳索终章','绳终章',3,[110,140],[850,140],
+[[260,0,50,240],[260,420,50,220],[650,0,50,240],[650,420,50,220],[310,200,160,50],[560,200,90,50]],
+[[260,240,50,180,'A'],[650,240,50,180,'B'],[470,200,90,50,'C']],
+[[140,480,72,72,'B'],[440,340,72,72,'A'],[400,460,72,72,'C'],[300,80,72,72,'C']],
+[400,50,160,110],[],960)
+];
+
+/* ========== 第四模块：最终模块 31-45 ========== */
+const FINAL_LEVELS=[
+mk('第 31 关 · 终极·双色初识','终双色',4,[120,320],[840,320],
+[[260,0,40,200],[260,440,40,200],[660,0,40,200],[660,440,40,200]],
+[[260,200,40,240,'A'],[660,200,40,240,'B']],
+[[130,120,72,72,'B'],[480,480,72,72,'A']],
+[400,240,160,120],
+[[0,0,260,640,'p1'],[700,0,260,640,'p2']],900),
+mk('第 32 关 · 终极·上下分界','终上下',4,[200,110],[200,530],
+[[0,190,200,50],[520,190,440,50],[0,450,520,50],[840,450,120,50]],
+[[200,190,320,50,'A'],[520,450,320,50,'B']],
+[[720,60,72,72,'B'],[580,290,72,72,'A']],
+[380,270,160,120],
+[[0,0,960,190,'p1'],[0,450,960,190,'p2']],820),
+mk('第 33 关 · 终极·棋盘格','终棋盘',4,[110,320],[850,320],
+[[260,0,40,200],[260,440,40,200],[660,0,40,200],[660,440,40,200]],
+[[260,200,40,240,'A'],[660,200,40,240,'B']],
+[[130,500,72,72,'B'],[520,120,72,72,'A']],
+[400,260,160,120],
+[[0,0,260,640,'p1'],[700,0,260,640,'p2'],[320,150,80,80,'p2'],[560,410,80,80,'p1']],900),
+mk('第 34 关 · 终极·蛇形走廊','终蛇形',4,[120,90],[120,540],
+[[0,170,260,50],[560,170,400,50],[0,420,300,50],[600,420,360,50],[680,220,40,200]],
+[[260,170,300,50,'A'],[300,420,300,50,'B']],
+[[780,60,72,72,'B'],[480,300,72,72,'A']],
+[360,260,140,120],
+[[0,0,960,170,'p1'],[0,470,960,170,'p2']],1060),
+mk('第 35 关 · 终极·L形分区','终L形',4,[120,360],[840,360],
+[[240,0,40,240],[240,440,40,200],[720,0,40,240],[720,440,40,200]],
+[[240,240,40,200,'A'],[720,240,40,200,'B']],
+[[100,160,72,72,'B'],[480,320,72,72,'A']],
+[400,260,160,120],
+[[0,0,240,640,'p1'],[0,460,440,180,'p1'],[720,0,240,640,'p2'],[520,0,440,180,'p2']],900),
+mk('第 36 关 · 终极·双色桥','终双桥',4,[120,520],[840,520],
+[[260,180,40,140],[260,460,40,180],[660,180,40,140],[660,460,40,180],[0,160,380,50],[580,160,380,50]],
+[[260,320,40,140,'A'],[660,320,40,140,'B'],[380,160,200,50,'C']],
+[[100,400,72,72,'B'],[480,340,72,72,'A'],[340,250,72,72,'C'],[620,70,72,72,'C']],
+[400,40,160,110],
+[[0,0,120,640,'p1'],[0,360,260,280,'p1'],[840,0,120,640,'p2'],[700,360,260,280,'p2']],920),
+mk('第 37 关 · 终极·环形回廊','终环形',4,[140,90],[820,550],
+[[300,200,40,60],[300,380,40,60],[620,200,40,60],[620,380,40,60],[340,200,280,40],[340,400,280,40]],
+[[300,260,40,120,'A'],[620,260,40,120,'B']],
+[[720,550,72,72,'A'],[470,310,60,60,'B']],
+[400,270,160,100],
+[[0,0,960,150,'p1'],[0,490,960,150,'p2']],980),
+mk('第 38 关 · 终极·交错门闸','终交错',4,[100,320],[860,320],
+[[200,0,40,200],[200,440,40,200],[480,0,40,160],[480,460,40,180],[720,0,40,200],[720,440,40,200]],
+[[200,200,40,240,'A'],[480,160,40,300,'B'],[720,200,40,240,'C']],
+[[90,100,72,72,'C'],[580,300,72,72,'A'],[280,480,72,72,'B'],[580,480,72,72,'B']],
+[540,180,140,110],
+[[0,0,200,640,'p1'],[760,0,200,640,'p2'],[300,120,70,70,'p2'],[620,120,70,70,'p1']],940),
+mk('第 39 关 · 终极·异色公共区','终公共',4,[80,180],[880,500],
+[[180,0,40,160],[180,360,40,280],[740,0,40,340],[740,520,40,120],[180,310,180,50],[560,310,180,50]],
+[[180,160,40,200,'A'],[740,340,40,180,'B'],[360,310,200,50,'C']],
+[[60,520,72,72,'B'],[480,520,72,72,'A'],[480,120,72,72,'C'],[300,120,72,72,'C']],
+[400,40,160,110],
+[[0,0,180,640,'p1'],[780,0,180,640,'p2'],[260,520,80,80,'p2'],[620,80,80,80,'p1']],1000),
+mk('第 40 关 · 终极·颜色终试','终色试',4,[90,320],[870,320],
+[[160,0,40,200],[160,440,40,200],[760,0,40,200],[760,440,40,200],[200,240,240,50],[520,240,240,50]],
+[[160,200,40,240,'A'],[760,200,40,240,'B'],[440,240,80,50,'C']],
+[[60,500,72,72,'B'],[660,460,72,72,'A'],[280,460,72,72,'C'],[320,80,72,72,'C']],
+[400,60,160,110],
+[[0,0,160,640,'p1'],[800,0,160,640,'p2'],[300,350,80,80,'p2'],[580,350,80,80,'p1']],980),
+mk('第 41 关 · 终极·上下双门','终上下门',4,[180,110],[180,530],
+[[0,190,240,50],[520,190,440,50],[0,450,200,50],[480,450,480,50]],
+[[240,190,280,50,'A'],[200,450,280,50,'B']],
+[[760,80,72,72,'B'],[480,340,72,72,'A']],
+[400,290,160,120],
+[[0,0,960,190,'p1'],[0,500,960,140,'p2']],900),
+mk('第 42 关 · 终极·同心回廊','终同心',4,[120,320],[840,320],
+[[300,200,40,60],[300,380,40,60],[620,200,40,60],[620,380,40,60],[340,200,280,40],[340,400,280,40]],
+[[300,260,40,120,'A'],[620,260,40,120,'B']],
+[[120,520,72,72,'B'],[480,360,72,72,'A']],
+[400,270,160,100],
+[[0,0,300,640,'p1'],[660,0,300,640,'p2']],900),
+mk('第 43 关 · 终极·双色十字','终十字',4,[110,320],[850,320],
+[[240,0,40,200],[240,440,40,200],[680,0,40,200],[680,440,40,200],[460,0,40,180],[460,460,40,180]],
+[[240,200,40,240,'A'],[680,200,40,240,'C'],[460,180,40,280,'B']],
+[[100,100,72,72,'C'],[580,320,72,72,'A'],[340,520,72,72,'B'],[560,520,72,72,'B']],
+[360,80,160,110],
+[[0,0,240,640,'p1'],[680,0,240,640,'p2'],[500,360,80,80,'p2'],[340,160,80,80,'p1']],900),
+mk('第 44 关 · 终极·双层桥','终双桥',4,[120,140],[840,500],
+[[0,280,280,50],[520,280,440,50],[300,330,40,180],[640,130,40,180]],
+[[280,280,240,50,'A'],[640,310,40,150,'B']],
+[[140,520,72,72,'A'],[400,100,72,72,'B'],[760,400,72,72,'B'],[760,100,72,72,'C']],
+[820,480,120,110],
+[[0,0,360,140,'p1'],[600,500,360,140,'p2'],[400,360,80,80,'p2'],[500,180,80,80,'p1']],920),
+/* 第45关：按草图重做 */
+mk('第 45 关 · 终极·默契无间','终无间',4,[110,160],[850,480],
+[
+{},{}
+].length?[]:[
+[240,0,44,180],
+[240,460,44,180],
+[676,0,44,180],
+[676,460,44,180],
+[240,570,200,70],
+[520,570,200,70],
+[284,250,60,140],
+[616,250,60,140]
+],
+[[240,180,44,280,'D2'],[676,180,44,280,'D1']],
+[[90,280,76,76,'D1'],[794,280,76,76,'D2']],
+[344,250,272,140],
+[
+[344,160,136,80,'p1'],
+[480,160,136,80,'p2'],
+[344,400,136,80,'p2'],
+[480,400,136,80,'p1']
+],680)
+];
+
+const LEVELS=[...BASE_LEVELS,...COLOR_LEVELS,...ROPE_LEVELS,...FINAL_LEVELS];
+
+/* ========== 存档 ========== */
+const SAVE_KEY='coopMarbles.save.v8';
+let progress={unlocked:1,cleared:[],current:0};
+function loadProgress(){
+try{
+const raw=localStorage.getItem(SAVE_KEY);
+if(raw){
+const d=JSON.parse(raw);
+if(typeof d.unlocked==='number')progress.unlocked=d.unlocked;
+if(Array.isArray(d.cleared))progress.cleared=d.cleared;
+if(typeof d.current==='number')progress.current=d.current;
+}
+}catch(e){}
+progress.unlocked=Math.max(1,Math.min(LEVELS.length,progress.unlocked));
+progress.current=Math.max(0,Math.min(LEVELS.length-1,progress.current));
+}
+function saveProgress(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(progress));}catch(e){}}
+
+/* ========== 状态 ========== */
+const KEYMAP_P1={left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS'};
+const KEYMAP_P2={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'};
+const keys=Object.create(null);
+let state='menu',levelIndex=0,players=[],gameMode='local',menuMode='local',boomTimer=0,lastLocalRestart=0;
+
+window.addEventListener('keydown',e=>{
+keys[e.code]=true;
+if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+if(e.code==='KeyR'&&state==='playing'){
+startLevel(levelIndex,true);
+if(gameMode==='host'&&conn&&conn.open)conn.send({t:'restart'});
+}
+if(e.code==='Escape'&&state==='playing')showMenu();
+});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;resetJoy(0);resetJoy(1);});
+
+/* ========== 网络 ========== */
+const POOL_IDS=['coopm-pool-2025-a','coopm-pool-2025-b','coopm-pool-2025-c','coopm-pool-2025-d','coopm-pool-2025-e','coopm-pool-2025-f'];
+const ROOM_PREFIX='coopm-room-';
+let peer=null,conn=null,netMode='local',netInput={x:0,y:0},netConnected=false,netFrame=0,syncTimer=null,clientReadyTimer=null;
+function setNetBadge(text,bad){
+if(!text){netBadge.classList.remove('show');return;}
+netBadge.classList.add('show');
+netBadge.classList.toggle('bad',!!bad);
+netBadgeText.textContent=text;
+}
+function createPeer(id){
+return new Promise((resolve,reject)=>{
+if(typeof Peer==='undefined'){reject(new Error('联机库加载失败'));return;}
+let p;
+try{p=id?new Peer(id):new Peer();}catch(e){reject(e);return;}
+const timer=setTimeout(()=>{try{p.destroy();}catch(e){}reject(new Error('连接超时'));},9000);
+p.on('open',()=>{clearTimeout(timer);resolve(p);});
+p.on('error',err=>{clearTimeout(timer);try{p.destroy();}catch(e){}reject(err);});
+});
+}
+function connectTo(p,targetId){
+return new Promise((resolve,reject)=>{
+const timer=setTimeout(()=>reject(new Error('连接超时')),9000);
+let c;
+try{c=p.connect(targetId,{reliable:true});}catch(e){clearTimeout(timer);reject(e);return;}
+c.on('open',()=>{clearTimeout(timer);resolve(c);});
+c.on('error',err=>{clearTimeout(timer);reject(err);});
+});
+}
+function sendLevelAndSync(){
+if(!conn||!conn.open)return;
+conn.send({t:'level',i:levelIndex});
+if(state==='playing'&&players.length===2){
+conn.send({t:'sync',p0:{x:players[0].x,y:players[0].y},p1:{x:players[1].x,y:players[1].y}});
+}
+}
+function setupConnection(c){
+conn=c;netConnected=!!c.open;
+c.on('open',()=>{
+netConnected=true;
+if(netMode==='host'){
+sendLevelAndSync();
+setTimeout(sendLevelAndSync,120);
+setTimeout(sendLevelAndSync,400);
+}else if(netMode==='client'){
+if(conn&&conn.open)conn.send({t:'ready'});
+}
+});
+c.on('data',handleNetData);
+c.on('close',onNetDisconnect);
+c.on('error',onNetDisconnect);
+if(c.open){
+if(netMode==='host')sendLevelAndSync();
+else if(netMode==='client')c.send({t:'ready'});
+}
+if(netMode==='host'){
+if(syncTimer)clearInterval(syncTimer);
+syncTimer=setInterval(()=>{
+if(!conn||!conn.open||state!=='playing')return;
+conn.send({t:'sync',p0:{x:players[0].x,y:players[0].y},p1:{x:players[1].x,y:players[1].y}});
+},1000);
+}
+}
+function clearClientReadyTimer(){if(clientReadyTimer){clearInterval(clientReadyTimer);clientReadyTimer=null;}}
+function onNetDisconnect(){
+netConnected=false;clearClientReadyTimer();
+if(syncTimer){clearInterval(syncTimer);syncTimer=null;}
+if(state==='playing'||state==='clear'||state==='dead')showDisconnectNotice();
+setNetBadge('已断开',true);
+}
+function cleanupNet(){
+clearClientReadyTimer();
+if(syncTimer){clearInterval(syncTimer);syncTimer=null;}
+try{if(conn)conn.close();}catch(e){}
+try{if(peer)peer.destroy();}catch(e){}
+conn=null;peer=null;netConnected=false;netInput={x:0,y:0};
+if(gameMode==='host'||gameMode==='client'){gameMode='local';netMode='local';}
+setNetBadge('');
+}
+function handleNetData(data){
+if(!data||typeof data!=='object')return;
+if(data.t==='in')netInput={x:data.x||0,y:data.y||0};
+else if(data.t==='ready'){if(netMode==='host')sendLevelAndSync();}
+else if(data.t==='sync'){
+if(state==='playing'&&players.length===2&&gameMode==='client'){
+const fix=(p,s)=>{
+if(!s)return;
+if(Math.hypot(s.x-p.x,s.y-p.y)>3){p.x=s.x;p.y=s.y;}
+};
+fix(players[0],data.p0);fix(players[1],data.p1);
+}
+}else if(data.t==='level'){
+const idx=Math.max(0,Math.min(LEVELS.length-1,data.i));
+clearClientReadyTimer();levelIndex=idx;startLevel(idx,true);
+setNetBadge('已连接 · 你是玩家 2',false);
+}else if(data.t==='clear'){
+if(state!=='clear'){
+progress.cleared[levelIndex]=true;
+const nextUnlock=levelIndex+2;
+if(nextUnlock>progress.unlocked)progress.unlocked=Math.min(LEVELS.length,nextUnlock);
+progress.current=Math.min(LEVELS.length-1,levelIndex+1);
+saveProgress();state='clear';resetJoy(0);resetJoy(1);
+setTimeout(showClear,380);
+}
+}else if(data.t==='restart'){
+if(performance.now()-lastLocalRestart<250)return;
+startLevel(levelIndex,true);
+}else if(data.t==='boom'){
+if(netMode==='host'&&state==='playing')triggerBoom();
+}
+}
+
+/* ========== 在线匹配 ========== */
+let matchCancelled=false;
+async function quickMatch(){
+if(typeof Peer==='undefined'){showError('联机库加载失败，请检查网络后刷新');return;}
+matchCancelled=false;cleanupNet();
+if(conn&&conn.open){startOnlineGame('host');return;}
+showMatchingUI('正在扫描匹配池…');
+for(const pid of POOL_IDS){
+if(matchCancelled){showMenu();return;}
+try{
+showMatchingUI('正在扫描匹配池… ('+pid.slice(-1).toUpperCase()+')');
+const p=await createPeer(pid);
+peer=p;netMode='host';setNetBadge('等待对手…',false);showWaitingUI(pid);
+p.on('connection',c=>{
+if(conn){try{c.close();}catch(e){}return;}
+netMode='host';setupConnection(c);startOnlineGame('host');
+});
+return;
+}catch(err){
+if(err&&err.type==='unavailable-id'){
+showMatchingUI('发现对手，正在连接…');
+try{
+const myPeer=await createPeer();
+const c=await connectTo(myPeer,pid);
+peer=myPeer;netMode='client';setupConnection(c);startOnlineGame('client');
+return;
+}catch(e){
+try{if(peer)peer.destroy();}catch(er){}
+peer=null;continue;
+}
+}
+continue;
+}
+}
+if(!matchCancelled)showError('当前没有找到对手，请稍后再试，或创建房间让朋友加入');
+}
+async function createRoom(){
+if(typeof Peer==='undefined'){showError('联机库加载失败，请检查网络后刷新');return;}
+cleanupNet();matchCancelled=false;
+const code=randomCode(5),roomId=ROOM_PREFIX+code;
+showMatchingUI('正在创建房间…');
+try{
+const p=await createPeer(roomId);
+peer=p;netMode='host';setNetBadge('等待对手…',false);showRoomUI(code);
+p.on('connection',c=>{
+if(conn){try{c.close();}catch(e){}return;}
+netMode='host';setupConnection(c);startOnlineGame('host');
+});
+}catch(err){
+if(err&&err.type==='unavailable-id')showError('房间号冲突，请重试');
+else showError('创建房间失败：'+(err&&err.message||'未知错误'));
+}
+}
+async function joinRoom(code){
+code=(code||'').trim().toUpperCase();
+if(code.length<4){showError('请输入正确的房间码');return;}
+if(typeof Peer==='undefined'){showError('联机库加载失败，请检查网络后刷新');return;}
+cleanupNet();matchCancelled=false;showMatchingUI('正在加入房间…');
+try{
+const p=await createPeer();peer=p;
+const c=await connectTo(p,ROOM_PREFIX+code);
+netMode='client';setupConnection(c);startOnlineGame('client');
+}catch(err){
+if(peer){try{peer.destroy();}catch(e){}}
+peer=null;showError('加入失败：房间不存在、已满或网络不通');
+}
+}
+function randomCode(len){
+const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';
+for(let i=0;i<len;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+return s;
+}
+function startOnlineGame(role){
+netMode=role;netInput={x:0,y:0};
+if(role==='host'){
+gameMode='host';setNetBadge('已连接 · 你是玩家 1',false);
+const idx=Math.min(LEVELS.length-1,Math.max(0,progress.current||0));
+levelIndex=idx;startLevel(idx,true);
+const push=()=>sendLevelAndSync();
+push();setTimeout(push,100);setTimeout(push,300);setTimeout(push,800);setTimeout(push,1500);
+}else{
+gameMode='client';setNetBadge('已连接 · 你是玩家 2',false);
+state='waiting';uiEl.classList.remove('hidden');
+cardEl.innerHTML=`
+<div class="bigbadge">🔗</div>
+<h2>已连接</h2>
+<p class="sub">正在同步房主关卡，请稍候…</p>
+<div class="status-box"><span class="spinner"></span>准备中</div>
+<div class="actions"><button class="btn ghost" id="btnCancelWait">断开连接</button></div>`;
+document.getElementById('btnCancelWait').addEventListener('click',()=>{cleanupNet();showMenu();});
+clearClientReadyTimer();
+const ping=()=>{
+if(state==='playing'){clearClientReadyTimer();return;}
+if(conn&&conn.open)conn.send({t:'ready'});
+};
+ping();clientReadyTimer=setInterval(ping,400);
+}
+}
+
+/* ========== 虚拟摇杆 ========== */
+const JOY_R=62,JOY_DEAD=9,JOY_KNOB=25;
+const joysticks=[
+{active:false,pid:null,cx:0,cy:0,hx:0,hy:0,x:0,y:0},
+{active:false,pid:null,cx:0,cy:0,hx:0,hy:0,x:0,y:0}
+];
+function resetJoy(i){
+const j=joysticks[i];j.active=false;j.pid=null;j.x=0;j.y=0;
+if(players&&players[i])players[i].joy=null;
+}
+function toGameCoords(clientX,clientY){
+const r=canvas.getBoundingClientRect();
+if(!r.width||!r.height)return{x:0,y:0};
+return{x:(clientX-r.left)/r.width*W,y:(clientY-r.top)/r.height*H};
+}
+function joyIndexForTouch(gx){
+if(gameMode==='ai'||gameMode==='host')return 0;
+if(gameMode==='client')return 1;
+return gx<W/2?0:1;
+}
+canvas.addEventListener('pointerdown',e=>{
+if(state!=='playing')return;
+if(e.pointerType==='mouse'&&e.button!==0)return;
+e.preventDefault();
+const g=toGameCoords(e.clientX,e.clientY),i=joyIndexForTouch(g.x),j=joysticks[i];
+if(j.active)return;
+j.active=true;j.pid=e.pointerId;j.cx=g.x;j.cy=g.y;j.hx=g.x;j.hy=g.y;j.x=0;j.y=0;
+try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+},{passive:false});
+window.addEventListener('pointermove',e=>{
+const g=toGameCoords(e.clientX,e.clientY);
+for(let i=0;i<2;i++){
+const j=joysticks[i];
+if(!j.active||j.pid!==e.pointerId)continue;
+const dx=g.x-j.cx,dy=g.y-j.cy,dist=Math.hypot(dx,dy);
+const ux=dist>0.0001?dx/dist:0,uy=dist>0.0001?dy/dist:0;
+const clamped=Math.min(dist,JOY_R);
+j.hx=j.cx+ux*clamped;j.hy=j.cy+uy*clamped;
+if(dist<JOY_DEAD){j.x=0;j.y=0;}
+else{const k=Math.min(1,(dist-JOY_DEAD)/(JOY_R-JOY_DEAD));j.x=ux*k;j.y=uy*k;}
+if(players&&players[i])players[i].joy={x:j.x,y:j.y};
+}
+},{passive:false});
+function onPointerEnd(e){
+for(let i=0;i<2;i++){
+const j=joysticks[i];
+if(j.active&&j.pid===e.pointerId)resetJoy(i);
+}
+}
+window.addEventListener('pointerup',onPointerEnd);
+window.addEventListener('pointercancel',onPointerEnd);
+window.addEventListener('lostpointercapture',onPointerEnd);
+
+/* ========== 工具 ========== */
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+function hexToRgba(hex,a){
+const h=hex.replace('#',''),n=parseInt(h,16);
+return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function circleRect(cx,cy,r,rect){
+const nx=clamp(cx,rect.x,rect.x+rect.w),ny=clamp(cy,rect.y,rect.y+rect.h);
+const dx=cx-nx,dy=cy-ny;
+return dx*dx+dy*dy<r*r-0.01;
+}
+function pointInRect(px,py,rect){return px>rect.x&&px<rect.x+rect.w&&py>rect.y&&py<rect.y+rect.h;}
+function rectCenter(r){return{x:r.x+r.w/2,y:r.y+r.h/2};}
+function roundRect(x,y,w,h,r){
+r=Math.min(r,w/2,h/2);
+ctx.beginPath();
+ctx.moveTo(x+r,y);
+ctx.arcTo(x+w,y,x+w,y+h,r);
+ctx.arcTo(x+w,y+h,x,y+h,r);
+ctx.arcTo(x,y+h,x,y,r);
+ctx.arcTo(x,y,x+w,y,r);
+ctx.closePath();
+}
+
+/* ========== 关卡逻辑 ========== */
+function currentLevel(){return LEVELS[levelIndex];}
+function isDoorOpen(door){
+const L=currentLevel();
+for(const b of L.buttons)if(b.id===door.id&&b.pressed)return true;
+if(door.openUntil&&performance.now()<door.openUntil)return true;
+return false;
+}
+function doorSolid(door){
+if(isDoorOpen(door))return false;
+for(const p of players)if(circleRect(p.x,p.y,p.r,door))return false;
+return true;
+}
+function getSolids(){
+const L=currentLevel(),list=L.walls.slice();
+for(const d of L.doors)if(doorSolid(d))list.push(d);
+return list;
+}
+function startLevel(i,silent){
+levelIndex=clamp(i,0,LEVELS.length-1);
+const L=LEVELS[levelIndex];
+resetJoy(0);resetJoy(1);
+players=[
+{x:L.p1.x,y:L.p1.y,r:R,vx:0,vy:0,joy:null,color:'#3fe0ff',light:'#d8faff',keyMap:KEYMAP_P1,tag:'1'},
+{x:L.p2.x,y:L.p2.y,r:R,vx:0,vy:0,joy:null,color:'#ff7ad9',light:'#ffe2f6',keyMap:KEYMAP_P2,tag:'2'}
+];
+for(const b of L.buttons)b.pressed=false;
+for(const d of L.doors)d.openUntil=0;
+state='playing';uiEl.classList.add('hidden');hudEl.classList.remove('hidden');
+if(!silent){progress.current=levelIndex;saveProgress();}
+resetAI();
+}
+
+function checkColorHazard(){
+const L=currentLevel();
+if(!L.colorTiles||!L.colorTiles.length)return false;
+for(let idx=0;idx<players.length;idx++){
+const p=players[idx],myColor=idx===0?'p1':'p2';
+for(const t of L.colorTiles){
+if(t.color===myColor)continue;
+if(pointInRect(p.x,p.y,t))return true;
+}
+}
+return false;
+}
+function triggerBoom(){
+if(state!=='playing')return;
+state='dead';boomTimer=.75;
+if(gameMode==='client'&&conn&&conn.open)conn.send({t:'boom'});
+}
+
+function solidAtCircle(x,y,r,solids){
+for(let i=0;i<solids.length;i++)if(circleRect(x,y,r,solids[i]))return true;
+return false;
+}
+function tryShiftPlayer(p,dx,dy,solids){
+if(dx){
+const nx=clamp(p.x+dx,p.r,W-p.r);
+if(!solidAtCircle(nx,p.y,p.r,solids))p.x=nx;
+}
+if(dy){
+const ny=clamp(p.y+dy,p.r,H-p.r);
+if(!solidAtCircle(p.x,ny,p.r,solids))p.y=ny;
+}
+}
+function applyRopeConstraint(dt,solids){
+const L=currentLevel(),maxL=L.rope;
+if(!maxL||players.length<2)return;
+const p1=players[0],p2=players[1];
+let dx=p2.x-p1.x,dy=p2.y-p1.y,dist=Math.hypot(dx,dy);
+if(dist<.001)return;
+if(dist>maxL){
+const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+const excess=dist-maxL;
+const d1=Math.hypot(mx-p1.x,my-p1.y)||1;
+const d2=Math.hypot(mx-p2.x,my-p2.y)||1;
+const step=Math.min(excess/2,900*dt);
+tryShiftPlayer(p1,(mx-p1.x)/d1*step,(my-p1.y)/d1*step,solids);
+tryShiftPlayer(p2,(mx-p2.x)/d2*step,(my-p2.y)/d2*step,solids);
+const ux=dx/dist,uy=dy/dist;
+const rel=(p2.vx-p1.vx)*ux+(p2.vy-p1.vy)*uy;
+if(rel>0){
+p1.vx+=ux*rel*.55;p1.vy+=uy*rel*.55;
+p2.vx-=ux*rel*.55;p2.vy-=uy*rel*.55;
+}
+}
+}
+
+/* ========== AI ========== */
+const CELL=10,GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL),NCELL=GW*GH;
+let aiHoldBtnId=null,aiHoldInitConnected=false,aiCooldownBtnId=null,aiCooldownTimer=0,aiTarget=null,aiPath=[],aiRepathTimer=0,aiStuckCount=0,aiPrevX=0,aiPrevY=0;
+function resetAI(){
+aiHoldBtnId=null;aiHoldInitConnected=false;aiCooldownBtnId=null;aiCooldownTimer=0;
+aiTarget=null;aiPath=[];aiRepathTimer=0;aiStuckCount=0;
+if(players[1]){aiPrevX=players[1].x;aiPrevY=players[1].y;}
+}
+function getSolidsWithOpenSet(openSet){
+const L=currentLevel(),list=L.walls.slice();
+for(const d of L.doors)if(!openSet.has(d.id))list.push(d);
+return list;
+}
+function navBlocked(wx,wy,solids,avoidP1Color){
+const R_NAV=15;
+if(avoidP1Color){
+const tiles=currentLevel().colorTiles;
+if(tiles&&tiles.length){
+for(const t of tiles)if(t.color==='p1'&&circleRect(wx,wy,R_NAV,t))return true;
+}
+}
+for(const r of solids){
+if(wx>r.x-16&&wx<r.x+r.w+16&&wy>r.y-16&&wy<r.y+r.h+16){
+if(circleRect(wx,wy,R_NAV,r))return true;
+}
+}
+return false;
+}
+function bfsFrom(startX,startY,solids,avoidP1Color){
+const dist=new Int32Array(NCELL).fill(-1),parent=new Int32Array(NCELL).fill(-1);
+let sx=clamp(Math.floor(startX/CELL),0,GW-1),sy=clamp(Math.floor(startY/CELL),0,GH-1);
+if(navBlocked(sx*CELL+CELL/2,sy*CELL+CELL/2,solids,avoidP1Color)){
+let found=false;
+for(let rad=1;rad<=6&&!found;rad++){
+for(let dy=-rad;dy<=rad&&!found;dy++){
+for(let dx=-rad;dx<=rad&&!found;dx++){
+const nx=sx+dx,ny=sy+dy;
+if(nx<0||nx>=GW||ny<0||ny>=GH)continue;
+if(!navBlocked(nx*CELL+CELL/2,ny*CELL+CELL/2,solids,avoidP1Color)){sx=nx;sy=ny;found=true;}
+}
+}
+}
+}
+const qx=new Int16Array(NCELL),qy=new Int16Array(NCELL);
+let head=0,tail=0,count=0;
+const startIdx=sy*GW+sx;dist[startIdx]=0;qx[tail]=sx;qy[tail]=sy;tail++;
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+while(head<tail){
+const cx=qx[head],cy=qy[head];head++;
+const cIdx=cy*GW+cx;count++;
+for(const[dx,dy]of dirs){
+const nx=cx+dx,ny=cy+dy;
+if(nx<0||nx>=GW||ny<0||ny>=GH)continue;
+const nIdx=ny*GW+nx;
+if(dist[nIdx]!==-1)continue;
+const wx=nx*CELL+CELL/2,wy=ny*CELL+CELL/2;
+if(navBlocked(wx,wy,solids,avoidP1Color))continue;
+dist[nIdx]=dist[cIdx]+1;parent[nIdx]=cIdx;qx[tail]=nx;qy[tail]=ny;tail++;
+}
+}
+return{dist,parent,count,sx,sy};
+}
+function isRectReachable(bfsRes,rect){
+const x0=clamp(Math.floor((rect.x-12)/CELL),0,GW-1),x1=clamp(Math.floor((rect.x+rect.w+12)/CELL),0,GW-1);
+const y0=clamp(Math.floor((rect.y-12)/CELL),0,GH-1),y1=clamp(Math.floor((rect.y+rect.h+12)/CELL),0,GH-1);
+for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(bfsRes.dist[y*GW+x]>=0)return true;
+return false;
+}
+function reconstructPath(parent,endIdx){
+const pts=[];let cur=endIdx,guard=0;
+while(cur!==-1&&guard++<5000){
+const x=cur%GW,y=Math.floor(cur/GW);
+pts.push({x:x*CELL+CELL/2,y:y*CELL+CELL/2});
+cur=parent[cur];
+}
+pts.reverse();return pts;
+}
+function findPathToRect(startX,startY,rect,solids,strictInside,avoidP1Color){
+const bfsRes=bfsFrom(startX,startY,solids,avoidP1Color);
+let x0,x1,y0,y1;
+if(strictInside){
+x0=clamp(Math.ceil(rect.x/CELL),0,GW-1);
+x1=clamp(Math.floor((rect.x+rect.w-CELL*.5)/CELL),0,GW-1);
+y0=clamp(Math.ceil(rect.y/CELL),0,GH-1);
+y1=clamp(Math.floor((rect.y+rect.h-CELL*.5)/CELL),0,GH-1);
+if(x0>x1){x0=clamp(Math.floor(rect.x/CELL),0,GW-1);x1=x0;}
+if(y0>y1){y0=clamp(Math.floor(rect.y/CELL),0,GH-1);y1=y0;}
+}else{
+x0=clamp(Math.floor((rect.x-12)/CELL),0,GW-1);
+x1=clamp(Math.floor((rect.x+rect.w+12)/CELL),0,GW-1);
+y0=clamp(Math.floor((rect.y-12)/CELL),0,GH-1);
+y1=clamp(Math.floor((rect.y+rect.h+12)/CELL),0,GH-1);
+}
+const cx=rect.x+rect.w/2,cy=rect.y+rect.h/2;
+let bestIdx=-1,bestScore=Infinity;
+for(let y=y0;y<=y1;y++){
+for(let x=x0;x<=x1;x++){
+const idx=y*GW+x,d=bfsRes.dist[idx];
+if(d<0)continue;
+const wx=x*CELL+CELL/2,wy=y*CELL+CELL/2;
+const score=d*12+Math.hypot(wx-cx,wy-cy);
+if(score<bestScore){bestScore=score;bestIdx=idx;}
+}
+}
+if(bestIdx===-1&&strictInside)return findPathToRect(startX,startY,rect,solids,false,avoidP1Color);
+if(bestIdx===-1)return null;
+return reconstructPath(bfsRes.parent,bestIdx);
+}
+function findPathToPointNearest(startX,startY,targetX,targetY,solids,avoidP1Color){
+const bfsRes=bfsFrom(startX,startY,solids,avoidP1Color);
+let bestIdx=-1,bestDist=Infinity;
+for(let y=0;y<GH;y++){
+for(let x=0;x<GW;x++){
+const idx=y*GW+x;
+if(bfsRes.dist[idx]<0)continue;
+const wx=x*CELL+CELL/2,wy=y*CELL+CELL/2;
+const d=Math.hypot(wx-targetX,wy-targetY);
+if(d<bestDist){bestDist=d;bestIdx=idx;}
+}
+}
+if(bestIdx===-1)return null;
+return reconstructPath(bfsRes.parent,bestIdx);
+}
+function entitiesConnected(e1,e2,solids){
+const bfsRes=bfsFrom(e1.x,e1.y,solids,false);
+return isRectReachable(bfsRes,{x:e2.x-16,y:e2.y-16,w:32,h:32});
+}
+function pathUsesDoor(path,door){
+if(!path||!path.length)return false;
+for(const pt of path){
+if(pt.x>door.x-16&&pt.x<door.x+door.w+16&&pt.y>door.y-16&&pt.y<door.y+door.h+16)return true;
+}
+return false;
+}
+function minExitDist(bfsRes,exitRect){
+const ec=rectCenter(exitRect);let minD=Infinity;
+for(let y=0;y<GH;y++){
+for(let x=0;x<GW;x++){
+const idx=y*GW+x;
+if(bfsRes.dist[idx]<0)continue;
+const wx=x*CELL+CELL/2,wy=y*CELL+CELL/2;
+const d=Math.hypot(wx-ec.x,wy-ec.y);
+if(d<minD)minD=d;
+}
+}
+return minD;
+}
+function chooseHelpButton(L,ai,p1,aiReachSolids,baseOpenSet){
+const aiBfs=bfsFrom(ai.x,ai.y,aiReachSolids,true);
+const baseSolids=getSolidsWithOpenSet(baseOpenSet);
+const p1Base=bfsFrom(p1.x,p1.y,baseSolids,false);
+const p1BaseExit=isRectReachable(p1Base,L.exit);
+const p1BaseMinDist=minExitDist(p1Base,L.exit);
+if(p1BaseExit)return null;
+let best=null,bestScore=-Infinity;
+for(const b of L.buttons){
+if(circleRect(p1.x,p1.y,p1.r,b))continue;
+if(!isRectReachable(aiBfs,b))continue;
+const door=L.doors.find(d=>d.id===b.id);
+if(!door)continue;
+const testOpen=new Set(baseOpenSet);testOpen.add(b.id);
+const p1Sim=bfsFrom(p1.x,p1.y,getSolidsWithOpenSet(testOpen),false);
+const p1SimExit=isRectReachable(p1Sim,L.exit);
+const p1SimMinDist=minExitDist(p1Sim,L.exit);
+let score=0;
+if(p1SimExit&&!p1BaseExit)score+=100000;
+score+=Math.max(0,p1Sim.count-p1Base.count)*.15;
+score+=Math.max(0,p1BaseMinDist-p1SimMinDist)*1.2;
+if(score>25){
+const distAI=Math.hypot(b.x+b.w/2-ai.x,b.y+b.h/2-ai.y);
+const total=score-distAI*.45;
+if(total>bestScore){bestScore=total;best=b;}
+}
+}
+return best;
+}
+function findWaitSpotNearNeededDoor(L,ai,p1,actualSolids){
+const aiBase=bfsFrom(ai.x,ai.y,actualSolids,true);
+if(isRectReachable(aiBase,L.exit))return null;
+const openNow=new Set();
+for(const b of L.buttons)if(b.pressed)openNow.add(b.id);
+let bestDoor=null,bestDist=Infinity;
+for(const d of L.doors){
+if(openNow.has(d.id))continue;
+const testOpen=new Set(openNow);testOpen.add(d.id);
+const aiSim=bfsFrom(ai.x,ai.y,getSolidsWithOpenSet(testOpen),true);
+const aiSimExit=isRectReachable(aiSim,L.exit);
+const aiSimConnectP1=isRectReachable(aiSim,{x:p1.x-18,y:p1.y-18,w:36,h:36});
+const aiBaseConnectP1=isRectReachable(aiBase,{x:p1.x-18,y:p1.y-18,w:36,h:36});
+const helps=aiSimExit||(aiSimConnectP1&&!aiBaseConnectP1)||(aiSim.count>aiBase.count+200);
+if(!helps)continue;
+const btn=L.buttons.find(b=>b.id===d.id);
+const aiCanPressBtn=btn?isRectReachable(aiBase,btn):false;
+const priority=aiCanPressBtn?1000:0;
+const dc=rectCenter(d);
+const dist=Math.hypot(dc.x-ai.x,dc.y-ai.y)+priority;
+if(dist<bestDist){bestDist=dist;bestDoor=d;}
+}
+if(!bestDoor)return null;
+const dc=rectCenter(bestDoor);
+return findPathToPointNearest(ai.x,ai.y,dc.x,dc.y,actualSolids,true);
+}
+function planAI(){
+const L=currentLevel(),ai=players[1],p1=players[0];
+if(!ai||!p1)return;
+const allClosed=getSolidsWithOpenSet(new Set());
+const onBtn=L.buttons.find(b=>circleRect(ai.x,ai.y,ai.r*.95,b));
+if(onBtn&&aiCooldownBtnId===onBtn.id&&aiCooldownTimer>0){
+}else if(onBtn){
+if(aiHoldBtnId!==onBtn.id){
+aiHoldBtnId=onBtn.id;
+aiHoldInitConnected=entitiesConnected(p1,ai,allClosed);
+}
+const p1InAnyDoor=L.doors.some(d=>circleRect(p1.x,p1.y,p1.r*.6,d));
+const curConn=entitiesConnected(p1,ai,allClosed);
+let keep=true;
+if(pointInRect(p1.x,p1.y,L.exit))keep=false;
+else if(!p1InAnyDoor&&curConn!==aiHoldInitConnected)keep=false;
+if(keep){aiTarget={type:'hold',btn:onBtn};aiPath=[];return;}
+aiHoldBtnId=null;aiCooldownBtnId=onBtn.id;aiCooldownTimer=.8;
+}else aiHoldBtnId=null;
+
+const openNow=new Set();
+for(const b of L.buttons)if(b.pressed)openNow.add(b.id);
+const actualSolids=getSolidsWithOpenSet(openNow);
+const p1Btn=L.buttons.find(b=>circleRect(p1.x,p1.y,p1.r,b));
+
+if(p1Btn){
+const baseOpen=new Set(openNow);
+const aiOnSame=L.buttons.some(b=>b.id===p1Btn.id&&circleRect(ai.x,ai.y,ai.r*.95,b));
+if(!aiOnSame)baseOpen.delete(p1Btn.id);
+const baseSolids=getSolidsWithOpenSet(baseOpen);
+const p1ReleaseBfs=bfsFrom(p1.x,p1.y,baseSolids,false);
+const p1CanExitIfRelease=isRectReachable(p1ReleaseBfs,L.exit);
+if(!p1CanExitIfRelease){
+const helpBtn=chooseHelpButton(L,ai,p1,actualSolids,baseOpen);
+if(helpBtn){
+const pth=findPathToRect(ai.x,ai.y,helpBtn,actualSolids,false,true);
+if(pth){aiTarget={type:'button',btn:helpBtn};aiPath=pth;return;}
+}
+const aiBfsNow=bfsFrom(ai.x,ai.y,actualSolids,true);
+if(isRectReachable(aiBfsNow,L.exit)){
+aiTarget={type:'exit'};aiPath=findPathToRect(ai.x,ai.y,L.exit,actualSolids,true,true)||[];return;
+}
+const waitPath=findWaitSpotNearNeededDoor(L,ai,p1,actualSolids);
+if(waitPath&&waitPath.length){aiTarget={type:'wait'};aiPath=waitPath;return;}
+aiTarget=null;aiPath=[];return;
+}else{
+const aiBfsNow=bfsFrom(ai.x,ai.y,actualSolids,true);
+if(isRectReachable(aiBfsNow,L.exit)){
+aiTarget={type:'exit'};aiPath=findPathToRect(ai.x,ai.y,L.exit,actualSolids,true,true)||[];return;
+}
+const waitPath=findWaitSpotNearNeededDoor(L,ai,p1,actualSolids);
+if(waitPath&&waitPath.length){aiTarget={type:'wait'};aiPath=waitPath;return;}
+aiTarget=null;aiPath=[];return;
+}
+}
+
+const aiBfsNow=bfsFrom(ai.x,ai.y,actualSolids,true);
+const p1BfsNow=bfsFrom(p1.x,p1.y,actualSolids,false);
+const aiCanExit=isRectReachable(aiBfsNow,L.exit);
+const p1CanExit=isRectReachable(p1BfsNow,L.exit);
+
+if(p1CanExit){
+if(aiCanExit){
+aiTarget={type:'exit'};aiPath=findPathToRect(ai.x,ai.y,L.exit,actualSolids,true,true)||[];return;
+}
+const waitPath=findWaitSpotNearNeededDoor(L,ai,p1,actualSolids);
+if(waitPath&&waitPath.length){aiTarget={type:'wait'};aiPath=waitPath;return;}
+aiTarget=null;aiPath=[];return;
+}else{
+const helpBtn=chooseHelpButton(L,ai,p1,actualSolids,openNow);
+if(helpBtn){
+const pth=findPathToRect(ai.x,ai.y,helpBtn,actualSolids,false,true);
+if(pth){aiTarget={type:'button',btn:helpBtn};aiPath=pth;return;}
+}
+if(aiCanExit){
+aiTarget={type:'exit'};aiPath=findPathToRect(ai.x,ai.y,L.exit,actualSolids,true,true)||[];return;
+}
+const waitPath=findWaitSpotNearNeededDoor(L,ai,p1,actualSolids);
+if(waitPath&&waitPath.length){aiTarget={type:'wait'};aiPath=waitPath;return;}
+aiTarget=null;aiPath=[];
+}
+}
+function getAIVector(){
+const L=currentLevel(),ai=players[1];
+if(!ai)return{x:0,y:0};
+if(L.rope&&aiTarget&&aiTarget.type!=='hold'){
+const p1=players[0],dxp=p1.x-ai.x,dyp=p1.y-ai.y,distp=Math.hypot(dxp,dyp);
+if(distp>L.rope*.92&&distp>1)return{x:dxp/distp*.6,y:dyp/distp*.6};
+}
+if(aiTarget&&aiTarget.type==='exit'&&pointInRect(ai.x,ai.y,L.exit))return{x:0,y:0};
+if(aiTarget&&aiTarget.type==='button'&&aiTarget.btn&&circleRect(ai.x,ai.y,ai.r*.85,aiTarget.btn))return{x:0,y:0};
+if(aiTarget&&aiTarget.type==='hold')return{x:0,y:0};
+if(!aiPath||!aiPath.length)return{x:0,y:0};
+let wp=aiPath[aiPath.length-1],found=false;
+for(const pt of aiPath){
+if(Math.hypot(pt.x-ai.x,pt.y-ai.y)>8){wp=pt;found=true;break;}
+}
+if(aiTarget&&aiTarget.type==='exit'&&!pointInRect(ai.x,ai.y,L.exit)){
+if(!found||Math.hypot(wp.x-ai.x,wp.y-ai.y)<6){
+const ec=rectCenter(L.exit),dx=ec.x-ai.x,dy=ec.y-ai.y,dist=Math.hypot(dx,dy);
+if(dist>.5)return{x:dx/dist,y:dy/dist};
+}
+}
+const dx=wp.x-ai.x,dy=wp.y-ai.y,dist=Math.hypot(dx,dy);
+if(dist<2.5)return{x:0,y:0};
+return{x:dx/dist,y:dy/dist};
+}
+function updateAIState(dt){
+if(gameMode!=='ai')return;
+if(aiCooldownTimer>0){
+aiCooldownTimer-=dt;
+if(aiCooldownTimer<=0)aiCooldownBtnId=null;
+}
+aiRepathTimer-=dt;
+if(aiRepathTimer<=0){aiRepathTimer=.12;planAI();}
+const ai=players[1];
+if(ai){
+const moved=Math.hypot(ai.x-aiPrevX,ai.y-aiPrevY);
+if(aiTarget&&aiTarget.type!=='hold'&&moved<.6){
+aiStuckCount++;
+if(aiStuckCount>12){aiStuckCount=0;planAI();}
+}else aiStuckCount=0;
+aiPrevX=ai.x;aiPrevY=ai.y;
+}
+}
+
+/* ========== 物理与更新 ========== */
+function getInputVec(i){
+const p=players[i];let ax=0,ay=0;
+const k=p.keyMap;
+if(keys[k.left])ax-=1;
+if(keys[k.right])ax+=1;
+if(keys[k.up])ay-=1;
+if(keys[k.down])ay+=1;
+if(p.joy&&(p.joy.x!==0||p.joy.y!==0)){ax=p.joy.x;ay=p.joy.y;}
+return{x:ax,y:ay};
+}
+function applyInputVec(p,vec,dt){
+let ax=vec.x,ay=vec.y;
+if(ax!==0||ay!==0){
+const len=Math.hypot(ax,ay);
+if(len>1){ax/=len;ay/=len;}
+p.vx+=ax*ACCEL*dt;p.vy+=ay*ACCEL*dt;
+}
+const d=Math.pow(DAMP,dt*60);
+p.vx*=d;p.vy*=d;
+const sp=Math.hypot(p.vx,p.vy);
+if(sp>MAXSPEED){p.vx*=MAXSPEED/sp;p.vy*=MAXSPEED/sp;}
+if(Math.abs(p.vx)<1.2)p.vx=0;
+if(Math.abs(p.vy)<1.2)p.vy=0;
+}
+function moveEntity(p,dt,solids){
+if(p.vx!==0){
+const nx=p.x+p.vx*dt;let hit=false;
+for(const s of solids)if(circleRect(nx,p.y,p.r,s)){hit=true;break;}
+if(hit)p.vx=0;else p.x=nx;
+}
+if(p.vy!==0){
+const ny=p.y+p.vy*dt;let hit=false;
+for(const s of solids)if(circleRect(p.x,ny,p.r,s)){hit=true;break;}
+if(hit)p.vy=0;else p.y=ny;
+}
+p.x=clamp(p.x,p.r,W-p.r);
+p.y=clamp(p.y,p.r,H-p.r);
+}
+function updateButtons(){
+const L=currentLevel(),now=performance.now();
+for(const b of L.buttons){
+let pressed=false;
+for(const p of players)if(circleRect(p.x,p.y,p.r*.9,b)){pressed=true;break;}
+b.pressed=pressed;
+}
+for(const d of L.doors){
+const pressed=L.buttons.some(b=>b.id===d.id&&b.pressed);
+if(pressed)d.openUntil=now+850;
+}
+}
+function update(dt){
+const solids=getSolids();
+if(gameMode==='ai'){
+updateAIState(dt);
+applyInputVec(players[0],getInputVec(0),dt);
+applyInputVec(players[1],getAIVector(),dt);
+}else if(gameMode==='host'){
+applyInputVec(players[0],getInputVec(0),dt);
+applyInputVec(players[1],netInput,dt);
+}else if(gameMode==='client'){
+applyInputVec(players[0],netInput,dt);
+applyInputVec(players[1],getInputVec(1),dt);
+}else{
+applyInputVec(players[0],getInputVec(0),dt);
+applyInputVec(players[1],getInputVec(1),dt);
+}
+for(const p of players)moveEntity(p,dt,solids);
+applyRopeConstraint(dt,solids);
+updateButtons();
+if(checkColorHazard()){triggerBoom();return;}
+netFrame++;
+if(gameMode==='host'&&conn&&conn.open&&netFrame%3===0){
+const v=getInputVec(0);conn.send({t:'in',x:v.x,y:v.y});
+}else if(gameMode==='client'&&conn&&conn.open&&netFrame%3===0){
+const v=getInputVec(1);conn.send({t:'in',x:v.x,y:v.y});
+}
+const L=currentLevel();
+let all=players.length===2;
+for(const p of players)if(!pointInRect(p.x,p.y,L.exit)){all=false;break;}
+if(all&&gameMode!=='client')onLevelClear();
+}
+function onLevelClear(){
+if(state==='clear')return;
+state='clear';resetJoy(0);resetJoy(1);
+progress.cleared[levelIndex]=true;
+const nextUnlock=levelIndex+2;
+if(nextUnlock>progress.unlocked)progress.unlocked=Math.min(LEVELS.length,nextUnlock);
+progress.current=Math.min(LEVELS.length-1,levelIndex+1);
+saveProgress();
+if(gameMode==='host'&&conn&&conn.open)conn.send({t:'clear'});
+setTimeout(showClear,400);
+}
+
+/* ========== 渲染 ========== */
+function drawColorTiles(){
+const L=currentLevel();
+if(!L.colorTiles||!L.colorTiles.length)return;
+for(const t of L.colorTiles){
+const col=t.color==='p1'?'#3fe0ff':'#ff7ad9';
+ctx.save();
+ctx.fillStyle=hexToRgba(col,.08);ctx.fillRect(t.x,t.y,t.w,t.h);
+ctx.strokeStyle=hexToRgba(col,.5);ctx.lineWidth=1.5;ctx.setLineDash([6,7]);ctx.strokeRect(t.x+1,t.y+1,t.w-2,t.h-2);
+ctx.setLineDash([]);
+ctx.beginPath();ctx.rect(t.x,t.y,t.w,t.h);ctx.clip();
+ctx.strokeStyle=hexToRgba(col,.08);ctx.lineWidth=2;
+for(let x=t.x-t.h;x<t.x+t.w;x+=26){ctx.beginPath();ctx.moveTo(x,t.y+t.h);ctx.lineTo(x+t.h,t.y);ctx.stroke();}
+ctx.restore();
+}
+}
+function drawRope(){
+const L=currentLevel();
+if(!L.rope||players.length<2)return;
+const p1=players[0],p2=players[1],dist=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+if(dist<1)return;
+const tension=clamp((dist-L.rope*.78)/(L.rope*.22),0,1);
+ctx.save();
+ctx.strokeStyle=tension>.02?`rgba(255,${Math.round(200-120*tension)},120,${.6+.3*tension})`:'rgba(160,220,255,.45)';
+ctx.shadowColor=tension>.02?'rgba(255,140,90,.8)':'rgba(120,200,255,.6)';
+ctx.shadowBlur=8+12*tension;ctx.lineWidth=2.5+2*tension;
+const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+const nx=-(p2.y-p1.y)/dist,ny=(p2.x-p1.x)/dist;
+const sag=Math.min(18,dist*.05)*(1-tension);
+ctx.beginPath();ctx.moveTo(p1.x,p1.y);
+ctx.quadraticCurveTo(mx+nx*sag,my+ny*sag,p2.x,p2.y);
+ctx.stroke();ctx.restore();
+}
+function drawWall(r){
+ctx.fillStyle='#1a2440';ctx.strokeStyle='#2e4270';ctx.lineWidth=2;
+roundRect(r.x,r.y,r.w,r.h,6);ctx.fill();ctx.stroke();
+}
+function drawDoor(d){
+const open=isDoorOpen(d);
+if(open){
+ctx.save();ctx.setLineDash([7,7]);ctx.strokeStyle='rgba(120,200,255,.32)';ctx.lineWidth=2;
+ctx.strokeRect(d.x+1.5,d.y+1.5,d.w-3,d.h-3);ctx.restore();
+ctx.fillStyle='rgba(63,224,255,.05)';ctx.fillRect(d.x,d.y,d.w,d.h);
+}else{
+ctx.save();ctx.shadowColor='rgba(255,93,143,.55)';ctx.shadowBlur=14;
+ctx.fillStyle='#3b1f38';ctx.strokeStyle='#ff5d8f';ctx.lineWidth=2;
+roundRect(d.x,d.y,d.w,d.h,6);ctx.fill();ctx.stroke();ctx.restore();
+ctx.save();ctx.beginPath();roundRect(d.x,d.y,d.w,d.h,6);ctx.clip();
+ctx.strokeStyle='rgba(255,93,143,.22)';ctx.lineWidth=4;
+for(let i=-d.h;i<d.w+d.h;i+=14){ctx.beginPath();ctx.moveTo(d.x+i,d.y);ctx.lineTo(d.x+i+d.h,d.y+d.h);ctx.stroke();}
+ctx.restore();
+}
+}
+function drawButton(b){
+const p=b.pressed;
+ctx.save();if(p){ctx.shadowColor='#ffd166';ctx.shadowBlur=26;}
+ctx.fillStyle=p?'#ffd166':'#232e4a';ctx.strokeStyle=p?'#fff6cf':'#3d4d78';ctx.lineWidth=2.5;
+roundRect(b.x,b.y,b.w,b.h,12);ctx.fill();ctx.stroke();ctx.restore();
+ctx.beginPath();ctx.arc(b.x+b.w/2,b.y+b.h/2,b.w*.26,0,Math.PI*2);
+ctx.strokeStyle=p?'rgba(120,70,0,.5)':'rgba(120,160,230,.35)';ctx.lineWidth=2;ctx.stroke();
+if(p){
+ctx.beginPath();ctx.arc(b.x+b.w/2,b.y+b.h/2,b.w*.14,0,Math.PI*2);
+ctx.fillStyle='rgba(120,70,0,.55)';ctx.fill();
+}
+}
+function drawExit(r){
+const t=performance.now()/1000,pulse=.5+.5*Math.sin(t*3);
+const bothIn=players.length===2&&players.every(p=>pointInRect(p.x,p.y,r));
+ctx.save();ctx.shadowColor=bothIn?'#7dffb0':'#4ade80';ctx.shadowBlur=14+pulse*18;
+ctx.strokeStyle=bothIn?`rgba(150,255,190,${.85+.15*pulse})`:`rgba(74,222,128,${.55+.35*pulse})`;
+ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*18;
+ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();
+ctx.fillStyle=bothIn?'rgba(125,255,176,.18)':'rgba(74,222,128,.08)';ctx.fillRect(r.x,r.y,r.w,r.h);
+ctx.fillStyle=bothIn?'rgba(180,255,210,.95)':'rgba(74,222,128,.75)';
+ctx.font='bold 15px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText('出 口',r.x+r.w/2,r.y+r.h/2);ctx.textBaseline='alphabetic';
+}
+function drawPlayer(p){
+ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=20;
+const g=ctx.createRadialGradient(p.x-p.r*.35,p.y-p.r*.35,p.r*.15,p.x,p.y,p.r);
+g.addColorStop(0,p.light);g.addColorStop(1,p.color);
+ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
+ctx.beginPath();ctx.arc(p.x-p.r*.32,p.y-p.r*.32,p.r*.28,0,Math.PI*2);
+ctx.fillStyle='rgba(255,255,255,.65)';ctx.fill();
+ctx.font='bold 11px system-ui,sans-serif';ctx.fillStyle='rgba(6,16,26,.85)';
+ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.tag,p.x,p.y+.5);ctx.textBaseline='alphabetic';
+}
+function drawJoysticks(){
+if(state!=='playing')return;
+for(let i=0;i<2;i++){
+const j=joysticks[i];if(!j.active)continue;
+const baseCol=i===0?'#3fe0ff':'#ff7ad9';
+ctx.save();
+ctx.beginPath();ctx.arc(j.cx,j.cy,JOY_R,0,Math.PI*2);
+ctx.fillStyle='rgba(255,255,255,.045)';ctx.fill();
+ctx.strokeStyle=hexToRgba(baseCol,.38);ctx.lineWidth=2.5;ctx.stroke();
+ctx.strokeStyle=hexToRgba(baseCol,.16);ctx.lineWidth=1.5;
+ctx.beginPath();ctx.moveTo(j.cx-JOY_R*.5,j.cy);ctx.lineTo(j.cx+JOY_R*.5,j.cy);
+ctx.moveTo(j.cx,j.cy-JOY_R*.5);ctx.lineTo(j.cx,j.cy+JOY_R*.5);ctx.stroke();
+ctx.beginPath();ctx.arc(j.hx,j.hy,JOY_KNOB,0,Math.PI*2);
+ctx.fillStyle=hexToRgba(baseCol,.42);ctx.fill();
+ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();
+ctx.restore();
+}
+}
+function draw(){
+const bg=ctx.createRadialGradient(W/2,H*.4,60,W/2,H*.5,W*.75);
+bg.addColorStop(0,'#111c33');bg.addColorStop(1,'#06090f');
+ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='rgba(70,110,180,.08)';ctx.lineWidth=1;
+for(let x=0;x<=W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+for(let y=0;y<=H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+if(state==='menu'||state==='waiting'||players.length===0)return;
+const L=currentLevel();
+drawColorTiles();drawExit(L.exit);
+for(const w of L.walls)drawWall(w);
+for(const d of L.doors)drawDoor(d);
+for(const b of L.buttons)drawButton(b);
+drawRope();
+for(const p of players)drawPlayer(p);
+drawJoysticks();
+ctx.fillStyle='rgba(150,180,230,.6)';ctx.font='bold 14px system-ui,sans-serif';ctx.textAlign='left';
+ctx.fillText(L.name,18,26);
+ctx.textAlign='right';ctx.fillStyle='rgba(150,180,230,.35)';ctx.font='12px system-ui,sans-serif';
+let hint='R 重来  ·  ESC 菜单';
+if(gameMode==='ai')hint='人机合作 · '+hint;
+else if(gameMode==='host')hint='你是玩家 1  ·  '+hint;
+else if(gameMode==='client')hint='你是玩家 2  ·  '+hint;
+ctx.fillText(hint,W-18,26);ctx.textAlign='left';
+if(state==='dead'){
+const a=.14+.12*Math.sin(performance.now()/55);
+ctx.fillStyle=`rgba(255,40,90,${Math.max(.06,a)})`;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='rgba(255,210,220,.95)';ctx.font='bold 26px system-ui,sans-serif';
+ctx.textAlign='center';ctx.fillText('踩到异色地板 · 两人销毁',W/2,H/2);ctx.textAlign='left';
+}
+}
+
+/* ========== 主循环 ========== */
+let lastTime=performance.now();
+function loop(now){
+const dt=Math.min(.033,(now-lastTime)/1000);lastTime=now;
+if(state==='playing')update(dt);
+else if(state==='dead'){
+boomTimer-=dt;
+if(boomTimer<=0){
+const gm=gameMode,idx=levelIndex;
+startLevel(idx,true);lastLocalRestart=performance.now();
+if(gm==='host'&&conn&&conn.open)conn.send({t:'restart'});
+}
+}
+draw();requestAnimationFrame(loop);
+}
+
+/* ========== UI 与测试解锁 ========== */
+let rotateDismissed=false;
+function updateRotateTip(){
+const portrait=window.innerHeight>window.innerWidth;
+rotateTipEl.classList.toggle('hidden',!(isTouch&&portrait&&!rotateDismissed));
+}
+document.getElementById('rotateContinue').addEventListener('click',()=>{rotateDismissed=true;updateRotateTip();});
+document.getElementById('hudMenu').addEventListener('click',showMenu);
+document.getElementById('hudReset').addEventListener('click',()=>{
+if(state==='playing'||state==='dead'){
+startLevel(levelIndex,true);
+if(gameMode==='host'&&conn&&conn.open)conn.send({t:'restart'});
+}
+});
+function showMatchingUI(text){
+uiEl.classList.remove('hidden');hudEl.classList.add('hidden');
+cardEl.innerHTML=`
+<div class="bigbadge">🛰️</div><h2>在线匹配</h2>
+<div class="status-box"><span class="spinner"></span>${text}</div>
+<p class="sub online-hint">正在 P2P 网络中寻找另一位玩家，<br>请保持页面开启。</p>
+<div class="actions"><button class="btn ghost" id="btnCancelMatch">取消</button></div>`;
+document.getElementById('btnCancelMatch').addEventListener('click',()=>{matchCancelled=true;cleanupNet();showMenu();});
+}
+function showWaitingUI(pid){
+uiEl.classList.remove('hidden');
+cardEl.innerHTML=`
+<div class="bigbadge">⏳</div><h2>等待对手加入</h2>
+<div class="status-box"><span class="spinner"></span>已进入匹配池，等待另一位玩家…</div>
+<p class="sub online-hint">匹配池：${pid}<br>保持页面开启，有玩家匹配时会自动连接。</p>
+<div class="actions"><button class="btn ghost" id="btnCancelMatch">取消</button></div>`;
+document.getElementById('btnCancelMatch').addEventListener('click',()=>{matchCancelled=true;cleanupNet();showMenu();});
+}
+function showRoomUI(code){
+uiEl.classList.remove('hidden');
+cardEl.innerHTML=`
+<h2>创建房间</h2><p class="sub">把房间码发给朋友，让对方输入即可加入：</p>
+<div class="roomcode" id="roomCode">${code}</div>
+<div class="status-box"><span class="spinner"></span>等待对手加入…</div>
+<div class="actions">
+<button class="btn primary" id="btnCopyCode">复制房间码</button>
+<button class="btn ghost" id="btnCancelRoom">取消</button>
+</div>`;
+document.getElementById('btnCopyCode').addEventListener('click',async()=>{
+try{
+await navigator.clipboard.writeText(code);
+const b=document.getElementById('btnCopyCode');b.textContent='已复制 ✓';
+setTimeout(()=>{b.textContent='复制房间码';},1500);
+}catch(e){alert('房间码：'+code);}
+});
+document.getElementById('btnCancelRoom').addEventListener('click',()=>{matchCancelled=true;cleanupNet();showMenu();});
+}
+function showError(msg){
+uiEl.classList.remove('hidden');
+cardEl.innerHTML=`
+<div class="bigbadge">⚠️</div><h2>出了点问题</h2><p class="sub">${msg}</p>
+<div class="actions"><button class="btn primary" id="btnBackMenu">返回菜单</button></div>`;
+document.getElementById('btnBackMenu').addEventListener('click',showMenu);
+}
+function showDisconnectNotice(){
+uiEl.classList.remove('hidden');hudEl.classList.add('hidden');
+cardEl.innerHTML=`
+<div class="bigbadge">🔌</div><h2>对方已断开</h2>
+<p class="sub">连接中断了，可以重新匹配或返回菜单。</p>
+<div class="actions">
+<button class="btn primary" id="btnReconnect">重新匹配</button>
+<button class="btn ghost" id="btnBackMenu">返回菜单</button>
+</div>`;
+document.getElementById('btnReconnect').addEventListener('click',()=>{cleanupNet();quickMatch();});
+document.getElementById('btnBackMenu').addEventListener('click',()=>{cleanupNet();showMenu();});
+}
+let lastLockClick={i:-1,t:0};
+function tryTestUnlock(i,btn){
+const now=performance.now();
+if(lastLockClick.i===i&&now-lastLockClick.t<550){
+lastLockClick={i:-1,t:0};
+const code=prompt('请输入测试密码：');
+if(code==='4201'){
+progress.unlocked=Math.max(progress.unlocked,i+1);
+saveProgress();
+gameMode=menuMode==='ai'?'ai':'local';
+startLevel(i);
+}else if(code!==null){
+alert('测试密码不正确');
+}
+}else{
+lastLockClick={i,t:now};
+}
+}
+function showMenu(){
+state='menu';resetJoy(0);resetJoy(1);hudEl.classList.add('hidden');cleanupNet();
+uiEl.classList.remove('hidden');
+const hasProgress=progress.unlocked>1||(progress.cleared||[]).some(Boolean);
+const MODULES=[
+{id:1,title:'第一模块 · 见面模块',desc:'基础按钮合作',count:10},
+{id:2,title:'第二模块 · 颜色模块',desc:'只能踩自己颜色的地板',count:10},
+{id:3,title:'第三模块 · 绳索模块',desc:'绳索牵连，不能离太远',count:10},
+{id:4,title:'第四模块 · 最终模块',desc:'按钮 + 颜色 + 绳索综合',count:15}
+];
+let modulesHTML='';
+for(const mod of MODULES){
+let btnsHTML='',clearedCount=0;
+LEVELS.forEach((lv,i)=>{
+if(lv.module!==mod.id)return;
+const unlocked=i<progress.unlocked,cleared=!!progress.cleared[i];
+if(cleared)clearedCount++;
+btnsHTML+=`
+<button class="lvbtn ${unlocked?'':'locked'}" data-i="${i}">
+${cleared?'<span class="tick">✔</span>':''}
+<span class="num">${i+1}</span><span class="nm">${lv.short}</span>
+</button>`;
+});
+modulesHTML+=`
+<div class="module-block">
+<div class="module-title">${mod.title}<span>${mod.desc} · ${clearedCount}/${mod.count}</span></div>
+<div class="grid">${btnsHTML}</div>
+</div>`;
+}
+const touchHint=isTouch?`
+<div class="keyrow"><span class="dot p1"></span>左半屏 = 玩家 1</div>
+<div class="keyrow"><span class="dot p2"></span>右半屏 = 玩家 2</div>`:'';
+const clearedCount=(progress.cleared||[]).filter(Boolean).length;
+cardEl.innerHTML=`
+<h1>🔮 双人弹珠 · 45 关</h1>
+<p class="sub">4 大模块：见面合作 → 颜色禁区 → 绳索牵连 → 终极协同。<br>全部 45 关通关后，会看到属于你们的默契评价。</p>
+<div class="keys">
+<div class="keyrow"><span class="dot p1"></span>玩家 1：<b>W A S D</b> · 青色</div>
+<div class="keyrow"><span class="dot p2"></span>玩家 2：<b>↑ ↓ ← →</b> · 粉色</div>
+<div class="keyrow"><span class="dot rope"></span>绳索：离太远会被拉回</div>
+${touchHint}
+</div>
+<div class="actions" style="margin-top:0">
+<button class="btn ${menuMode==='local'?'primary':'ghost'}" id="btnModeLocal">👥 本地双人</button>
+<button class="btn ${menuMode==='ai'?'ai':'ghost'}" id="btnModeAI">🤖 人机合作</button>
+<button class="btn online" id="btnQuickMatch">🌐 在线匹配</button>
+<button class="btn ghost" id="btnCreateRoom">创建房间</button>
+<button class="btn ghost" id="btnJoinRoom">加入房间</button>
+</div>
+<p class="sub online-hint">
+当前选关模式：${menuMode==='ai'?'人机合作（你控制玩家 1，AI 控制玩家 2）':'本地双人（同屏）'}。<br>
+点击上方按钮可切换，然后点下面任意已解锁关卡开始。<br>
+测试提示：双击未解锁关卡，输入 4201 可解锁并测试该关。
+</p>
+${modulesHTML}
+<div class="stat">进度已自动保存 · 已解锁 ${progress.unlocked} / ${LEVELS.length} 关 · 已通关 ${clearedCount} 关</div>
+<div class="actions">
+<button class="btn primary" id="btnContinue">继续游戏</button>
+${hasProgress?'<button class="btn ghost" id="btnReset">清除存档</button>':''}
+</div>`;
+document.getElementById('btnModeLocal').addEventListener('click',()=>{menuMode='local';showMenu();});
+document.getElementById('btnModeAI').addEventListener('click',()=>{menuMode='ai';showMenu();});
+document.getElementById('btnQuickMatch').addEventListener('click',quickMatch);
+document.getElementById('btnCreateRoom').addEventListener('click',createRoom);
+document.getElementById('btnJoinRoom').addEventListener('click',showJoinUI);
+cardEl.querySelectorAll('.lvbtn').forEach(btn=>{
+const i=parseInt(btn.dataset.i,10);
+btn.addEventListener('click',()=>{
+if(i>=progress.unlocked){
+tryTestUnlock(i,btn);
+return;
+}
+gameMode=menuMode==='ai'?'ai':'local';
+startLevel(i);
+});
+btn.addEventListener('dblclick',()=>{
+if(i>=progress.unlocked){
+const now=performance.now();
+if(lastLockClick.i===i&&now-lastLockClick.t<900)return;
+lastLockClick={i:-1,t:0};
+const code=prompt('请输入测试密码：');
+if(code==='4201'){
+progress.unlocked=Math.max(progress.unlocked,i+1);
+saveProgress();
+gameMode=menuMode==='ai'?'ai':'local';
+startLevel(i);
+}
+}
+});
+});
+const cont=document.getElementById('btnContinue');
+if(cont)cont.addEventListener('click',()=>{
+gameMode=menuMode==='ai'?'ai':'local';
+startLevel(Math.min(LEVELS.length-1,Math.max(0,progress.current||0)));
+});
+const rst=document.getElementById('btnReset');
+if(rst)rst.addEventListener('click',()=>{
+if(confirm('确定要清除所有通关进度吗？')){
+progress={unlocked:1,cleared:[],current:0};saveProgress();showMenu();
+}
+});
+}
+function showJoinUI(){
+uiEl.classList.remove('hidden');
+cardEl.innerHTML=`
+<h2>加入房间</h2><p class="sub">输入朋友发来的 5 位房间码：</p>
+<input class="code-input" id="codeInput" maxlength="5" placeholder="ABC12" autocomplete="off" spellcheck="false">
+<div class="actions">
+<button class="btn primary" id="btnJoinGo">加入</button>
+<button class="btn ghost" id="btnJoinBack">返回</button>
+</div>`;
+const input=document.getElementById('codeInput');input.focus();
+input.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btnJoinGo').click();});
+document.getElementById('btnJoinGo').addEventListener('click',()=>joinRoom(input.value));
+document.getElementById('btnJoinBack').addEventListener('click',showMenu);
+}
+function showClear(){
+state='clear';resetJoy(0);resetJoy(1);hudEl.classList.add('hidden');uiEl.classList.remove('hidden');
+const L=currentLevel(),isLast=levelIndex>=LEVELS.length-1,online=(gameMode==='host'||gameMode==='client');
+cardEl.innerHTML=`
+<div class="bigbadge">${isLast?'🏆':'✨'}</div>
+<h2>${isLast?'你们的默契无间！':L.name+' 通关！'}</h2>
+<p class="sub">${isLast?'全部 45 关挑战完成！按钮、颜色禁区与绳索都没能难住你们。':'默契十足！继续下一关吧～'}</p>
+<div class="actions">
+${isLast?'<button class="btn primary" id="btnBack">返回菜单</button>':`<button class="btn primary" id="btnNext">下一关 →</button><button class="btn ghost" id="btnReplay">重玩本关</button>`}
+${online?'<button class="btn ghost" id="btnLeaveOnline">断开联机</button>':'<button class="btn ghost" id="btnMenu">返回菜单</button>'}
+</div>`;
+const next=document.getElementById('btnNext');
+if(next)next.addEventListener('click',()=>{
+levelIndex++;startLevel(levelIndex,true);
+if(gameMode==='host'){sendLevelAndSync();setTimeout(sendLevelAndSync,150);setTimeout(sendLevelAndSync,400);}
+});
+const replay=document.getElementById('btnReplay');
+if(replay)replay.addEventListener('click',()=>{
+startLevel(levelIndex,true);
+if(gameMode==='host'){if(conn&&conn.open)conn.send({t:'restart'});sendLevelAndSync();}
+});
+const back=document.getElementById('btnBack');
+if(back)back.addEventListener('click',()=>{cleanupNet();showMenu();});
+const leave=document.getElementById('btnLeaveOnline');
+if(leave)leave.addEventListener('click',()=>{cleanupNet();showMenu();});
+const menu=document.getElementById('btnMenu');
+if(menu)menu.addEventListener('click',showMenu);
+}
+
+loadProgress();resize();showMenu();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
